@@ -1002,9 +1002,28 @@ section{padding:44px 16px}
 .testi-avatar{background:var(--yl);color:var(--gr)}
 .testi-name{color:var(--gr)}
 .testi-loc{color:var(--mu)}
-.testi-empty{grid-column:1/-1;max-width:640px}
-.testi-empty .testi-quote{font-style:normal}
-.testi-empty .btn-wa{width:auto}
+/* review form */
+.review-box{max-width:640px;margin-top:32px;background:var(--cr);border:1px solid rgba(30,70,32,.14);border-radius:var(--radius-md);padding:22px 18px}
+.review-box h3{color:var(--gr);font-size:1.5rem;margin-bottom:6px}
+.review-note{color:var(--mu);font-size:.9rem;line-height:1.6;margin-bottom:16px}
+.review-form{display:flex;flex-direction:column;gap:14px}
+.review-form label{display:flex;flex-direction:column;gap:6px;font-size:.85rem;font-weight:700;color:var(--gr)}
+.review-form input[type=text],.review-form select,.review-form textarea{font:inherit;font-weight:400;font-size:1rem;color:var(--tx);background:var(--wh);border:1px solid rgba(30,70,32,.25);border-radius:10px;padding:12px;min-height:46px;width:100%}
+.review-form textarea{resize:vertical}
+.review-form input[type=file]{font:inherit;font-weight:400;font-size:.9rem;background:var(--wh);border:1px dashed rgba(30,70,32,.35);border-radius:10px;padding:12px}
+.review-form input:focus,.review-form select:focus,.review-form textarea:focus{outline:2px solid var(--yl);outline-offset:1px}
+.rf-row{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:560px){.rf-row{grid-template-columns:1fr 1fr}}
+.rf-preview{max-width:180px;max-height:180px;object-fit:cover;border-radius:10px;border:1px solid var(--ln)}
+.rf-preview[hidden]{display:none}
+.rf-submit{align-self:flex-start;background:var(--gr);color:var(--yl);border:0;border-radius:40px;padding:0 28px;min-height:50px;font:inherit;font-weight:800;font-size:.95rem;cursor:pointer}
+.rf-submit:hover{background:var(--gr2)}
+.rf-submit:disabled{opacity:.6;cursor:wait}
+.rf-msg{font-size:.9rem;font-weight:700;min-height:1em}
+.rf-msg.ok{color:var(--gr2)}
+.rf-msg.err{color:#A3341C}
+.hp{position:absolute;left:-9999px}
+@media(min-width:768px){.review-box{padding:28px}}
 .testi-photo{width:100%;height:auto;max-height:420px;object-fit:contain;background:var(--wh);border-radius:12px;margin-bottom:14px;border:1px solid var(--ln)}
 
 /* subscription */
@@ -1303,6 +1322,35 @@ footer a:hover{color:var(--yl)}
   <div class="divider"></div>
 
   <div class="testi-grid" id="testiGrid"></div>
+
+  <!-- REVIEW FORM: submissions (text + photo) arrive in Netlify > Site > Forms > "review".
+       Nothing is published automatically: copy the ones you like into the TESTIMONIALS list below. -->
+  <div class="review-box">
+    <h3>Write a review</h3>
+    <p class="review-note">Tried our ghee? Tell us how it was. You can add a photo too. We read every review before it goes on the site.</p>
+    <form name="review" method="POST" data-netlify="true" netlify-honeypot="bot-field" enctype="multipart/form-data" id="reviewForm" class="review-form">
+      <input type="hidden" name="form-name" value="review">
+      <p class="hp"><label>Leave this empty: <input name="bot-field"></label></p>
+      <div class="rf-row">
+        <label>Your name *<input type="text" name="name" required maxlength="60" autocomplete="name"></label>
+        <label>City<input type="text" name="city" maxlength="40"></label>
+      </div>
+      <label>Rating
+        <select name="stars">
+          <option value="5">★★★★★  5 - Excellent</option>
+          <option value="4">★★★★☆  4 - Good</option>
+          <option value="3">★★★☆☆  3 - Okay</option>
+          <option value="2">★★☆☆☆  2 - Not great</option>
+          <option value="1">★☆☆☆☆  1 - Bad</option>
+        </select>
+      </label>
+      <label>Your review *<textarea name="review" rows="4" required maxlength="1000" placeholder="How was the taste, smell, delivery?"></textarea></label>
+      <label>Photo (optional, up to 5 MB)<input type="file" name="photo" accept="image/*" id="reviewPhoto"></label>
+      <img id="reviewPreview" class="rf-preview" alt="Your photo preview" hidden>
+      <button type="submit" class="rf-submit">Send review</button>
+      <p class="rf-msg" id="reviewMsg" role="status"></p>
+    </form>
+  </div>
 </section>
 
 <script>
@@ -1543,15 +1591,7 @@ document.getElementById('copyrightYear').textContent = new Date().getFullYear();
   var grid = document.getElementById('testiGrid');
   if (!section || !grid) return;
   list = list.filter(function (t) { return t && (t.text || t.photo); });
-  if (!list.length) {
-    // No reviews added yet: show an invite card instead of an empty section
-    grid.innerHTML =
-      '<div class="testi-card testi-empty">' +
-        '<p class="testi-quote">Ordered from us? We\'d love to hear how you liked the ghee. Send us a message or a photo on WhatsApp and we\'ll share it here.</p>' +
-        '<a class="btn-wa" target="_blank" rel="noopener" href="https://wa.me/923029687377?text=Hi!%20I%20want%20to%20share%20a%20review%20of%20Ghee%20Wala.">Send your review</a>' +
-      '</div>';
-    return;
-  }
+  if (!list.length) { grid.style.display = 'none'; return; } // form below still shows
   list.forEach(function (t) {
     var card = document.createElement('div');
     card.className = 'testi-card';
@@ -1588,6 +1628,38 @@ document.getElementById('copyrightYear').textContent = new Date().getFullYear();
       card.appendChild(author);
     }
     grid.appendChild(card);
+  });
+})();
+
+// Review form: photo preview + submit to Netlify Forms without leaving the page
+(function () {
+  var form = document.getElementById('reviewForm');
+  if (!form) return;
+  var photo = document.getElementById('reviewPhoto');
+  var preview = document.getElementById('reviewPreview');
+  var msg = document.getElementById('reviewMsg');
+  var btn = form.querySelector('.rf-submit');
+  var MAX = 5 * 1024 * 1024;
+  function say(text, ok) { msg.textContent = text; msg.className = 'rf-msg ' + (ok ? 'ok' : 'err'); }
+  photo.addEventListener('change', function () {
+    var f = photo.files[0];
+    msg.textContent = '';
+    if (!f) { preview.hidden = true; return; }
+    if (!/^image\//.test(f.type)) { photo.value = ''; preview.hidden = true; return say('Please choose an image file.', false); }
+    if (f.size > MAX) { photo.value = ''; preview.hidden = true; return say('That photo is bigger than 5 MB. Please pick a smaller one.', false); }
+    preview.src = URL.createObjectURL(f); preview.hidden = false;
+  });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    btn.disabled = true; btn.textContent = 'Sending...'; msg.textContent = '';
+    fetch('/', { method: 'POST', body: new FormData(form) })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        form.reset(); preview.hidden = true;
+        say('Thank you! We got your review and will add it to the site soon.', true);
+      })
+      .catch(function () { say('Sorry, it did not send. Please try again, or send it to us on WhatsApp.', false); })
+      .then(function () { btn.disabled = false; btn.textContent = 'Send review'; });
   });
 })();
 
