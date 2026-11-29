@@ -1002,6 +1002,9 @@ section{padding:44px 16px}
 .testi-avatar{background:var(--yl);color:var(--gr)}
 .testi-name{color:var(--gr)}
 .testi-loc{color:var(--mu)}
+.testi-empty{grid-column:1/-1;max-width:640px}
+.testi-empty .testi-quote{font-style:normal}
+.testi-empty .btn-wa{width:auto}
 .testi-photo{width:100%;height:auto;max-height:420px;object-fit:contain;background:var(--wh);border-radius:12px;margin-bottom:14px;border:1px solid var(--ln)}
 
 /* subscription */
@@ -1095,6 +1098,7 @@ footer a:hover{color:var(--yl)}
   <nav id="siteNav" aria-label="Main">
     <a href="#features">About</a>
     <a href="#pricing">Pricing</a>
+    <a href="#reviews">Reviews</a>
     <a href="#subscribe">Subscribe</a>
     <a href="#faq">FAQ</a>
     <a href="https://wa.me/923029687377?text=Hi!%20I'd%20like%20to%20order%20Desi%20Ghee." class="nav-cta" target="_blank">Order Now</a>
@@ -1293,7 +1297,7 @@ footer a:hover{color:var(--yl)}
 </section>
 
 <!-- TESTIMONIALS -->
-<section class="testimonials">
+<section class="testimonials" id="reviews">
   <div class="section-tag">Reviews</div>
   <h2 class="section-title">What Customers <em>Say</em></h2>
   <div class="divider"></div>
@@ -1471,6 +1475,7 @@ var TESTIMONIALS = [
     <div>
       <h4>Info</h4>
       <a href="#features">About Our Ghee</a>
+      <a href="#reviews">Reviews</a>
       <a href="#subscribe">Subscription</a>
       <a href="#faq">FAQ</a>
       <a href='/terms'>Terms of Service</a>
@@ -1538,7 +1543,15 @@ document.getElementById('copyrightYear').textContent = new Date().getFullYear();
   var grid = document.getElementById('testiGrid');
   if (!section || !grid) return;
   list = list.filter(function (t) { return t && (t.text || t.photo); });
-  if (!list.length) { section.style.display = 'none'; return; }
+  if (!list.length) {
+    // No reviews added yet: show an invite card instead of an empty section
+    grid.innerHTML =
+      '<div class="testi-card testi-empty">' +
+        '<p class="testi-quote">Ordered from us? We\'d love to hear how you liked the ghee. Send us a message or a photo on WhatsApp and we\'ll share it here.</p>' +
+        '<a class="btn-wa" target="_blank" rel="noopener" href="https://wa.me/923029687377?text=Hi!%20I%20want%20to%20share%20a%20review%20of%20Ghee%20Wala.">Send your review</a>' +
+      '</div>';
+    return;
+  }
   list.forEach(function (t) {
     var card = document.createElement('div');
     card.className = 'testi-card';
