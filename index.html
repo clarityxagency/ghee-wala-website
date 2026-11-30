@@ -1323,11 +1323,11 @@ footer a:hover{color:var(--yl)}
 
   <div class="testi-grid" id="testiGrid"></div>
 
-  <!-- REVIEW FORM: submissions (text + photo) arrive in Netlify > Site > Forms > "review".
-       Nothing is published automatically: copy the ones you like into the TESTIMONIALS list below. -->
+  <!-- REVIEW FORM: submissions (text + photo) arrive in Netlify > Forms > "review" and show on the
+       page automatically (netlify/functions/reviews.js). Delete a submission in Netlify to remove it. -->
   <div class="review-box">
     <h3>Write a review</h3>
-    <p class="review-note">Tried our ghee? Tell us how it was. You can add a photo too. We read every review before it goes on the site.</p>
+    <p class="review-note">Tried our ghee? Tell us how it was. You can add a photo too.</p>
     <form name="review" method="POST" data-netlify="true" netlify-honeypot="bot-field" enctype="multipart/form-data" id="reviewForm" class="review-form">
       <input type="hidden" name="form-name" value="review">
       <p class="hp"><label>Leave this empty: <input name="bot-field"></label></p>
@@ -1590,9 +1590,23 @@ document.getElementById('copyrightYear').textContent = new Date().getFullYear();
   var section = document.querySelector('.testimonials');
   var grid = document.getElementById('testiGrid');
   if (!section || !grid) return;
-  list = list.filter(function (t) { return t && (t.text || t.photo); });
-  if (!list.length) { grid.style.display = 'none'; return; } // form below still shows
-  list.forEach(function (t) {
+  function valid(t) { return t && (t.text || t.photo); }
+  list = list.filter(valid);
+  grid.style.display = list.length ? '' : 'none'; // hidden until there is a review; form below still shows
+  list.forEach(addCard);
+
+  // Reviews sent through the form on this site (read from Netlify Forms by netlify/functions/reviews.js)
+  fetch('/.netlify/functions/reviews')
+    .then(function (r) { return r.ok ? r.json() : []; })
+    .then(function (items) {
+      items = (items || []).filter(valid);
+      if (!items.length) return;
+      grid.style.display = '';
+      items.forEach(addCard);
+    })
+    .catch(function () {});
+
+  function addCard(t) {
     var card = document.createElement('div');
     card.className = 'testi-card';
     if (t.photo) {
@@ -1628,7 +1642,7 @@ document.getElementById('copyrightYear').textContent = new Date().getFullYear();
       card.appendChild(author);
     }
     grid.appendChild(card);
-  });
+  }
 })();
 
 // Review form: photo preview + submit to Netlify Forms without leaving the page
@@ -1656,7 +1670,7 @@ document.getElementById('copyrightYear').textContent = new Date().getFullYear();
       .then(function (r) {
         if (!r.ok) throw new Error(r.status);
         form.reset(); preview.hidden = true;
-        say('Thank you! We got your review and will add it to the site soon.', true);
+        say('Thank you! Your review will show on this page in a few minutes.', true);
       })
       .catch(function () { say('Sorry, it did not send. Please try again, or send it to us on WhatsApp.', false); })
       .then(function () { btn.disabled = false; btn.textContent = 'Send review'; });
