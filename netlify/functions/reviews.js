@@ -1,5 +1,5 @@
 // Returns the reviews people sent through the "review" form, so the site can show them.
-// Needs one environment variable in Netlify: NETLIFY_API_TOKEN (a personal access token).
+// Needs one environment variable in Netlify: NETLIFY_API_TOKEN or tstimonials_key (a personal access token).
 // To remove a review from the site, delete it (or mark it spam) in Netlify > Forms > review.
 
 const SITE_ID = process.env.REVIEWS_SITE_ID || process.env.SITE_ID || '329d0332-87d3-4d71-bed0-bf2780c8ee57';
@@ -18,7 +18,8 @@ const json = (status, body, maxAge, info) => ({
 });
 
 exports.handler = async () => {
-  const token = process.env.NETLIFY_API_TOKEN;
+  // Either variable name works (tstimonials_key is what is set up in Netlify)
+  const token = process.env.NETLIFY_API_TOKEN || process.env.tstimonials_key;
   if (!token) return json(200, [], 30, 'no-token');
 
   const get = async (path) => {
