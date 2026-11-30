@@ -1002,6 +1002,19 @@ section{padding:44px 16px}
 .testi-avatar{background:var(--yl);color:var(--gr)}
 .testi-name{color:var(--gr)}
 .testi-loc{color:var(--mu)}
+/* phones: reviews become a swipe slider (one review at a time); desktop keeps the grid */
+.testi-dots{display:none}
+@media(max-width:639px){
+  .testi-grid{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-left:-16px;margin-right:-16px;padding:0 16px 4px;scroll-padding:0 16px}
+  .testi-grid::-webkit-scrollbar{display:none}
+  .testi-grid .testi-card{flex:0 0 86%;scroll-snap-align:start}
+  .testi-grid .testi-card:only-child{flex-basis:100%}
+  .testi-grid .testi-photo{max-height:300px}
+  .testi-dots.on{display:flex;justify-content:center;gap:8px;margin-top:14px}
+  .testi-dots button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:rgba(30,70,32,.25);cursor:pointer;transition:width .2s,background .2s}
+  .testi-dots button.active{width:22px;border-radius:4px;background:var(--gr)}
+}
+
 /* review form */
 .review-box{max-width:640px;margin-top:32px;background:var(--cr);border:1px solid rgba(30,70,32,.14);border-radius:var(--radius-md);padding:22px 18px}
 .review-box h3{color:var(--gr);font-size:1.5rem;margin-bottom:6px}
@@ -1322,6 +1335,7 @@ footer a:hover{color:var(--yl)}
   <div class="divider"></div>
 
   <div class="testi-grid" id="testiGrid"></div>
+  <div class="testi-dots" id="testiDots" aria-label="Choose review"></div>
 
   <!-- REVIEW FORM: submissions (text + photo) arrive in Netlify > Forms > "review" and show on the
        page automatically (netlify/functions/reviews.js). Delete a submission in Netlify to remove it. -->
@@ -1595,6 +1609,38 @@ document.getElementById('copyrightYear').textContent = new Date().getFullYear();
   grid.style.display = list.length ? '' : 'none'; // hidden until there is a review; form below still shows
   list.forEach(addCard);
 
+  // Phone slider dots: one per review, highlights the one in view, tap to jump
+  var dots = document.getElementById('testiDots');
+  function cards() { return grid.querySelectorAll('.testi-card'); }
+  function updateDots() {
+    if (!dots) return;
+    var n = cards().length;
+    dots.innerHTML = '';
+    dots.classList.toggle('on', n > 1);
+    for (var i = 0; i < n; i++) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Review ' + (i + 1));
+      b.addEventListener('click', (function (k) { return function () {
+        var c = cards()[k]; grid.scrollTo({ left: c.offsetLeft - grid.offsetLeft - 16, behavior: 'smooth' });
+      }; })(i));
+      dots.appendChild(b);
+    }
+    markDot();
+  }
+  function markDot() {
+    if (!dots) return;
+    var cs = cards(), best = 0, bestD = Infinity, gl = grid.getBoundingClientRect().left;
+    for (var i = 0; i < cs.length; i++) {
+      var d = Math.abs(cs[i].getBoundingClientRect().left - gl - 16);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    var bs = dots.children;
+    for (var j = 0; j < bs.length; j++) bs[j].classList.toggle('active', j === best);
+  }
+  grid.addEventListener('scroll', markDot, { passive: true });
+  updateDots();
+
   // Reviews sent through the form on this site (read from Netlify Forms by netlify/functions/reviews.js)
   fetch('/.netlify/functions/reviews')
     .then(function (r) { return r.ok ? r.json() : []; })
@@ -1603,6 +1649,7 @@ document.getElementById('copyrightYear').textContent = new Date().getFullYear();
       if (!items.length) return;
       grid.style.display = '';
       items.forEach(addCard);
+      updateDots();
     })
     .catch(function () {});
 
