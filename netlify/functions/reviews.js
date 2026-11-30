@@ -6,18 +6,20 @@ const SITE_ID = process.env.REVIEWS_SITE_ID || process.env.SITE_ID || '329d0332-
 const FORM_NAME = 'review';
 const API = 'https://api.netlify.com/api/v1';
 
-const json = (status, body, maxAge) => ({
+// X-Reviews-Status header says what happened (no secrets), to help when reviews don't show.
+const json = (status, body, maxAge, info) => ({
   statusCode: status,
   headers: {
     'Content-Type': 'application/json',
     'Cache-Control': `public, max-age=${maxAge}`,
+    'X-Reviews-Status': info,
   },
   body: JSON.stringify(body),
 });
 
 exports.handler = async () => {
   const token = process.env.NETLIFY_API_TOKEN;
-  if (!token) return json(200, [], 60);
+  if (!token) return json(200, [], 30, 'no-token');
 
   const get = async (path) => {
     const res = await fetch(API + path, { headers: { Authorization: `Bearer ${token}` } });
@@ -28,7 +30,7 @@ exports.handler = async () => {
   try {
     const forms = await get(`/sites/${SITE_ID}/forms`);
     const form = forms.find((f) => f.name === FORM_NAME);
-    if (!form) return json(200, [], 60);
+    if (!form) return json(200, [], 30, `no-form (forms: ${forms.map((f) => f.name).join(',') || 'none'})`);
 
     // Verified submissions only; Netlify keeps spam separately.
     const subs = await get(`/forms/${form.id}/submissions?per_page=100`);
@@ -47,9 +49,9 @@ exports.handler = async () => {
       })
       .filter((r) => (r.text || r.photo) && !/Claude check/i.test(r.name));
 
-    return json(200, reviews, 60);
+    return json(200, reviews, 60, `ok submissions=${subs.length} shown=${reviews.length}`);
   } catch (err) {
     console.error('reviews function:', err.message);
-    return json(200, [], 30);
+    return json(200, [], 30, `error ${err.message.replace(/[^\w /.:>-]/g, '')}`);
   }
 };
