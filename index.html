@@ -1641,6 +1641,31 @@ document.getElementById('copyrightYear').textContent = new Date().getFullYear();
   grid.addEventListener('scroll', markDot, { passive: true });
   updateDots();
 
+  // Phones: slide to the next review on its own every few seconds (loops back to the first).
+  // Stops while the customer is touching/swiping, then carries on. Off on desktop and for reduced motion.
+  var mobile = window.matchMedia('(max-width:639px)');
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var pausedUntil = 0, inView = false;
+  function goTo(k) {
+    var c = cards()[k];
+    if (c) grid.scrollTo({ left: c.offsetLeft - grid.offsetLeft - 16, behavior: 'smooth' });
+  }
+  function current() {
+    var a = dots && dots.querySelector('.active');
+    return a ? Array.prototype.indexOf.call(dots.children, a) : 0;
+  }
+  function pause() { pausedUntil = Date.now() + 6000; }
+  ['touchstart', 'pointerdown', 'wheel'].forEach(function (ev) { grid.addEventListener(ev, pause, { passive: true }); });
+  if (dots) dots.addEventListener('click', pause);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) { inView = es[0].isIntersecting; }, { threshold: 0.4 }).observe(grid);
+  } else { inView = true; }
+  setInterval(function () {
+    var n = cards().length;
+    if (!mobile.matches || calm.matches || n < 2 || !inView || document.hidden || Date.now() < pausedUntil) return;
+    goTo((current() + 1) % n);
+  }, 3500);
+
   // Reviews sent through the form on this site (read from Netlify Forms by netlify/functions/reviews.js)
   fetch('/.netlify/functions/reviews')
     .then(function (r) { return r.ok ? r.json() : []; })
